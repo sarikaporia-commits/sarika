@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Player 001 - Diagnostic</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  /* === SYSTEM RESET === */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body, html { width: 100%; height: 100%; overflow: hidden; background-color: #000; }
+  
+  /* === Z-INDEX LAYERING === */
+  /* Bottom: VIP Reveal */
+  #phase3 { z-index: 1; }
+  /* Middle: Fire Ring Overlay */
+  #fireLayer { z-index: 5; pointer-events: none; }
+  /* Top: Sterile UI */
+  #phase1 { z-index: 10; }
+
+  /* === PHASE 3: VIP REVEAL === */
+  #phase3 {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background: radial-gradient(circle at center, #1f1a10 0%, #080602 60%, #000000 100%);
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    font-family: 'Playfair Display', serif;
+  }
+  .vip-grid {
+    position: absolute; top:0; left:0; width:100%; height:100%; pointer-events: none;
+    background-image: 
+      linear-gradient(rgba(212,175,55,0.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(212,175,55,0.08) 1px, transparent 1px);
+    background-size: 50px 50px;
+    mask-image: radial-gradient(circle at center, black 0%, transparent 80%);
+    -webkit-mask-image: radial-gradient(circle at center, black 0%, transparent 80%);
+  }
+  .vip-icon {
+    position: relative; width: 90px; height: 90px; margin-bottom: 30px;
+    opacity: 0; transform: scale(0.8); transition: opacity 2.5s ease 0.5s, transform 2.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.5s;
+  }
+  .vip-icon .circle {
+    width: 100%; height: 100%; border: 2px solid #d4af37; border-radius: 50%;
+    box-shadow: 0 0 20px rgba(212,175,55,0.3), inset 0 0 20px rgba(212,175,55,0.2);
+  }
+  .vip-icon .triangle {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -40%);
+    width: 0; height: 0;
+    border-left: 20px solid transparent; border-right: 20px solid transparent; border-bottom: 36px solid #d4af37;
+    filter: drop-shadow(0 0 8px rgba(255,170,0,0.8));
+  }
+  .vip-title {
+    font-size: 3.5rem; letter-spacing: 0.3em; margin-bottom: 24px; text-transform: uppercase;
+    background: linear-gradient(to right, #a67c00, #eed690, #b38728, #fbf5b7, #aa771c);
+    -webkit-background-clip: text; color: transparent;
+    text-shadow: 0 0 30px rgba(212,175,55,0.2);
+    opacity: 0; transform: translateY(20px); transition: opacity 2.5s ease 1s, transform 2.5s ease 1s;
+  }
+  .mastermind-msg {
+    font-size: 1.25rem; color: #a19a8a; text-align: center; line-height: 1.8; letter-spacing: 0.05em; max-width: 600px;
+    background: rgba(0,0,0,0.4); padding: 20px 40px; border-radius: 8px; border: 1px solid rgba(212,175,55,0.1);
+    opacity: 0; transform: translateY(20px); transition: opacity 2.5s ease 1.5s, transform 2.5s ease 1.5s;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+  }
+  .vip-glow { color: #ffaa00; text-shadow: 0 0 10px #ffaa00, 0 0 20px rgba(255,0,0,0.5); font-weight: bold; }
+  
+  /* Trigger Reveal Animations */
+  .revealed .vip-icon, .revealed .vip-title, .revealed .mastermind-msg {
+    opacity: 1; transform: translateY(0) scale(1);
+  }
+
+  /* === PHASE 2.5: FIRE COMBUSTION OVERLAY === */
+  @keyframes shimmerFire { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+  #fireLayer {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0;
+    background: linear-gradient(45deg, #ff0000, #ff8c00, #ffe100, #ff0000, #ff5e00);
+    background-size: 400% 400%;
+    animation: shimmerFire 2s ease infinite;
+  }
+
+  /* === PHASE 1: STERILE ILLUSION === */
+  #phase1 {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background: radial-gradient(circle at top left, #ffffff 0%, #e2e8f0 100%);
+    display: flex; justify-content: center; align-items: center;
+    font-family: 'Inter', sans-serif;
+  }
+  .scanlines {
+    position: absolute; top:0; left:0; width:100%; height:100%; pointer-events: none;
+    background: repeating-linear-gradient(rgba(0,0,0,0) 0px, rgba(0,0,0,0.02) 1px, rgba(0,0,0,0) 2px);
+  }
+  .clinical-container {
+    background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(8px);
+    width: 440px; border-radius: 6px; border: 1px solid #cbd5e1;
+    box-shadow: 0 20px 40px rgba(15, 23, 42, 0.06), inset 0 0 0 1px #ffffff;
+    overflow: hidden; position: relative;
+    transition: filter 3s ease;
+  }
+  .header-bar {
+    background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 16px 24px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .header-title { color: #64748b; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; }
+  .status-badge {
+    background: #94a3b8; color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.65rem; font-weight: bold; letter-spacing: 1px; transition: background 0.3s;
+  }
+  .record-body { padding: 32px 24px 24px 24px; }
+  .patient-name { font-size: 1.8rem; font-weight: 300; color: #0f172a; margin-bottom: 24px; letter-spacing: -0.02em; }
+  .data-row { display: flex; justify-content: space-between; padding: 14px 0; border-bottom: 1px dashed #cbd5e1; }
+  .data-row:last-of-type { border-bottom: none; }
+  .label { font-size: 0.7rem; font-weight: 600; color: #94a3b8; letter-spacing: 0.05em; margin-top: 4px;}
+  .value { font-family: monospace; font-size: 1.05rem; color: #1e293b; font-weight: 600; }
+  
+  @keyframes subtleGlitch {
+    0% { transform: translate(0); }
+    20% { transform: translate(-1px, 1px); }
+    40% { transform: translate(1px, -1px); }
+    60% { transform: translate(-1px, 0); }
+    80% { transform: translate(1px, 1px); }
+    100% { transform: translate(0); }
+  }
+  .eliminated { color: #ef4444; background: #fef2f2; padding: 2px 6px; border-radius: 2px; display: inline-block; animation: subtleGlitch 4s infinite paused; }
+  .eliminated.active-glitch { animation-play-state: running; }
+
+  /* === PHASE 2: THE HIDDEN TRIGGER === */
+  .diagnostic-port {
+    margin-top: 40px; height: 24px; position: relative; border-top: 1px solid #e2e8f0; cursor: default;
+  }
+  .diagnostic-line {
+    position: absolute; top: 50%; left: 0; width: 100%; height: 1px; background: #e2e8f0;
+  }
+  .trigger-thumb {
+    position: absolute; top: 50%; left: 0; transform: translateY(-50%);
+    width: 14px; height: 14px; background: #cbd5e1; border-radius: 50%;
+    opacity: 0; transition: opacity 0.3s, background 0.3s, box-shadow 0.3s;
+  }
+  .diagnostic-port:hover .trigger-thumb { opacity: 0.5; cursor: ew-resize; }
+  .trigger-thumb:hover, .trigger-thumb:active { opacity: 1; background: #ef4444; box-shadow: 0 0 10px rgba(239, 68, 68, 0.5); }
+
+  /* === FRACTURE ANIMATION (Pre-burn chaos) === */
+  .fracturing {
+    animation: criticalChaos 0.2s infinite; filter: invert(0.8) hue-rotate(90deg) contrast(1.5) !important;
+  }
+  .fracturing .scanlines { background: rgba(255, 0, 0, 0.1); }
+  
+  @keyframes criticalChaos {
+    0% { transform: translate(0,0) skewX(0); }
+    25% { transform: translate(-10px, 5px) skewX(-15deg); }
+    50% { transform: translate(15px, -10px) skewX(10deg); }
+    75% { transform: translate(-5px, 10px) skewX(-10deg); }
+    100% { transform: translate(0,0) skewX(0); }
+  }
+
+  .burning-ui { filter: grayscale(1) brightness(0.5) contrast(1.5); }
+</style>
+</head>
+<body>
+
+  <!-- LAYER 1: Phase 3 VIP Reveal -->
+  <div id="phase3">
+    <div class="vip-grid"></div>
+    <div class="vip-icon">
+      <div class="circle"></div>
+      <div class="triangle"></div>
+    </div>
+    <h1 class="vip-title">Player 001</h1>
+    <div class="mastermind-msg" id="mastermindMsg">
+      Did you really believe the architect would be eliminated so easily?<br><br>
+      The illusion is over. <span class="vip-glow">The game is mine.</span><br>
+      Welcome to the truth, Gi-hun.
+    </div>
+  </div>
+
+  <!-- LAYER 2: Fire Mask Overlay (Creates the glowing edge during burn) -->
+  <div id="fireLayer"></div>
+
+  <!-- LAYER 3: Phase 1 Sterile DB -->
+  <div id="phase1">
+    <div class="scanlines"></div>
+    <div class="clinical-container" id="clinicalUI">
+      <div class="header-bar">
+        <span class="header-title">MED DB // KOR // SEC-4</span>
+        <span class="status-badge" id="statusBadge">OFFLINE</span>
+      </div>
+      <div class="record-body">
+        <h1 class="patient-name">PLAYER 001</h1>
+        <div class="data-row">
+          <span class="label">ID CODE</span>
+          <span class="value">SG-840-001</span>
+        </div>
+        <div class="data-row">
+          <span class="label">SUBJECT</span>
+          <span class="value">[REDACTED]</span>
+        </div>
+        <div class="data-row">
+          <span class="label">STATUS</span>
+          <span class="value eliminated" id="eliminatedText">ELIMINATED</span>
+        </div>
+        <div class="data-row" style="border-bottom: none;">
+          <span class="label">TIMESTAMP</span>
+          <span class="value">23:41:09 KST</span>
+        </div>
+
+        <!-- THE HIDDEN TRIGGER -->
+        <div class="diagnostic-port" id="triggerArea">
+          <div class="diagnostic-line"></div>
+          <div class="trigger-thumb" id="triggerKnob" title="System Diagnostic"></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+<script>
+  // DOM Elements
+  const knob = document.getElementById('triggerKnob');
+  const triggerArea = document.getElementById('triggerArea');
+  const phase1 = document.getElementById('phase1');
+  const fireLayer = document.getElementById('fireLayer');
+  const clinicalUI = document.getElementById('clinicalUI');
+  const phase3 = document.getElementById('phase3');
+  const mastermindMsg = document.getElementById('mastermindMsg');
+  const statusBadge = document.getElementById('statusBadge');
+  const eliminatedText = document.getElementById('eliminatedText');
+
+  // State
+  let isDragging = false;
+  let hasTriggered = false;
+  let triggerX = innerWidth / 2;
+  let triggerY = innerHeight / 2;
+
+  // --- TRIGGER LOGIC (Phase 2) ---
+  function startDrag(e) {
+    if(hasTriggered) return;
+    isDragging = true;
+    knob.style.transition = 'none'; 
+    document.body.style.cursor = 'ew-resize';
+  }
+
+  function doDrag(e) {
+    if(!isDragging || hasTriggered) return;
+    
+    // Support Touch & Mouse safely
+    let clientX = e.clientX;
+    let clientY = e.clientY;
+    if(e.touches && e.touches.length > 0) {
+      clientX = e.touches[0].clientX;
+      clientY = e.touches[0].clientY;
+    }
+    
+    const rect = triggerArea.getBoundingClientRect();
+    let localX = clientX - rect.left;
+    
+    // Hard clamp values
+    if(localX < 0) localX = 0;
+    if(localX > rect.width) localX = rect.width;
+    
+    knob.style.left = localX + 'px';
+    
+    // Activation condition: Dragged past 95% of the "empty" diagnostic block
+    if(localX > rect.width * 0.95) {
+      initiateRevealSequence(clientX, clientY);
+    }
+  }
+
+  function endDrag() {
+    if(!isDragging || hasTriggered) return;
+    isDragging = false;
+    document.body.style.cursor = 'default';
+    // Snap back unsuccesful attempt
+    knob.style.transition = 'left 0.4s cubic-bezier(0.2, 0.8, 0.2, 1)';
+    knob.style.left = '0px';
+  }
+
+  knob.addEventListener('mousedown', startDrag);
+  knob.addEventListener('touchstart', startDrag, {passive: false});
+  window.addEventListener('mousemove', doDrag);
+  window.addEventListener('touchmove', doDrag, {passive: false});
+  window.addEventListener('mouseup', endDrag);
+  window.addEventListener('touchend', endDrag);
+
+
+  // --- REVEAL SEQUENCE (Phase 3) ---
+  function initiateRevealSequence(x, y) {
+    hasTriggered = true;
+    isDragging = false;
+    document.body.style.cursor = 'default';
+    
+    // Record explicit drag-end coordinates for cinematic burning origin
+    triggerX = x;
+    triggerY = y;
+
+    // Turn knob into a pulsing master switch indicator
+    knob.style.left = '100%';
+    knob.style.background = '#ef4444';
+    knob.style.boxShadow = '0 0 15px #ef4444';
+    
+    // Glitching the system
+    statusBadge.innerText = "OVERRIDE PENDING";
+    statusBadge.style.background = "#ef4444";
+    eliminatedText.classList.add('active-glitch');
+    
+    setTimeout(startFracture, 600);
+  }
+
+  function startFracture() {
+    statusBadge.innerText = "CRITICAL FAILURE - 001 OVERRIDE";
+    phase1.classList.add('fracturing');
+    setTimeout(startBurn, 1200);
+  }
+
+  let burnRadius = 0;
+
+  function startBurn() {
+    fireLayer.style.opacity = '1';
+    
+    // Strip the primary interface of color and power
+    phase1.classList.remove('fracturing');
+    clinicalUI.classList.add('burning-ui');
+    
+    // "Falling away scale"
+    phase1.style.transform = 'scale(1.05)';
+    phase1.style.transition = 'transform 3s cubic-bezier(0.1, 0.8, 0.2, 1)';
+
+    requestAnimationFrame(burnStep);
+  }
+
+  function burnStep() {
+    // Exponentially expanding radius mimics explosive fire intensity
+    burnRadius += 4 + (burnRadius * 0.08);
+
+    let pureHole = Math.max(0, burnRadius - 50); 
+    let phase1Hole = burnRadius;
+    let outerGlow = burnRadius + 80;
+
+    let flickerPhase = Math.random() * 15;
+    let flickerFire = Math.random() * 30;
+
+    // Core mechanism: A dynamic, 3-layer CSS `-webkit-mask-image` stack.
+    // Layer 1 (Top) Burns away, letting Fire peek safely through an exact band.
+    const p1Mask = `radial-gradient(circle at ${triggerX}px ${triggerY}px, transparent ${phase1Hole}px, black ${phase1Hole + 20 + flickerPhase}px)`;
+    phase1.style.webkitMaskImage = p1Mask;
+    phase1.style.maskImage = p1Mask;
+
+    // Layer 2 (Middle) This prevents the shimmering fire background from covering the revealed VIP layer
+    const fireMask = `radial-gradient(circle at ${triggerX}px ${triggerY}px, 
+      transparent ${pureHole}px, 
+      black ${pureHole + 20}px, 
+      black ${outerGlow - 20}px, 
+      transparent ${outerGlow + flickerFire}px)`;
+    fireLayer.style.webkitMaskImage = fireMask;
+    fireLayer.style.maskImage = fireMask;
+
+    // Proceed until viewport is consumed
+    const viewportMax = Math.max(window.innerWidth, window.innerHeight) * 1.5;
+    if(pureHole < viewportMax) {
+      requestAnimationFrame(burnStep);
+    } else {
+      phase1.style.display = 'none';
+      fireLayer.style.display = 'none';
+      
+      // Ignite Phase 3
+      phase3.classList.add('revealed');
+    }
+  }
+
+  // Idly random text position variance for "ELIMINATED" prior to triggering
+  setInterval(() => {
+    if(!eliminatedText.classList.contains('active-glitch')) {
+        if(Math.random() > 0.9) {
+            eliminatedText.style.transform = `translate(${Math.random()*4-2}px, ${Math.random()*2-1}px)`;
+            setTimeout(() => { eliminatedText.style.transform = 'none'; }, 50);
+        }
+    }
+  }, 200);
+
+</script>
+</body>
+</html>
